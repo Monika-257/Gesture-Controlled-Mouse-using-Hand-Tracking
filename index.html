@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GestureMouse – Hand-Tracking Virtual Mouse</title>
+<meta name="claude:search" content="Mini project website for a gesture-controlled mouse using hand tracking. Visitors enable their webcam and control an on-screen cursor with finger movements, pinch to click and two fingers to scroll. Dark tech look; resembles MediaPipe hand tracking demos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#12172b;--mute:#5b647c;--line:#e1e5f0;--acc:#5b5bf0;--acc2:#12b5a5;--ok:#16a34a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0e1a;--card:#141a2e;--text:#eaeefc;--mute:#97a1c0;--line:#252d49;--acc:#8b8bff;--acc2:#2dd4bf;--ok:#4ade80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0e1a;--card:#141a2e;--text:#eaeefc;--mute:#97a1c0;--line:#252d49;--acc:#8b8bff;--acc2:#2dd4bf;--ok:#4ade80;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-weight:800;font-size:18px}.logo span{color:var(--acc)}
+nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:14px;color:var(--mute)}
+nav ul a:hover{color:var(--text)}
+.btn{display:inline-block;border:0;cursor:pointer;font:600 15px system-ui,sans-serif;padding:12px 22px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hero{padding:80px 0 60px;text-align:center}
+.pill{display:inline-block;font-size:13px;padding:4px 14px;border:1px solid var(--line);border-radius:99px;color:var(--mute);background:var(--card)}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.1;margin:18px 0;letter-spacing:-1px}
+h1 em{font-style:normal;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:640px;margin:0 auto 28px;color:var(--mute);font-size:18px}
+.hero .btn{margin:4px}
+section{padding:64px 0}
+h2{font-size:32px;margin:0 0 8px;letter-spacing:-.5px}
+.sub{color:var(--mute);margin:0 0 32px}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin:8px 0 6px;font-size:18px}.card p{margin:0;color:var(--mute);font-size:15px}
+.ico{font-size:34px}
+.demo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.demo{grid-template-columns:1fr}nav ul{display:none}}
+.cam{position:relative;aspect-ratio:4/3;background:#000;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#cbd2ea;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--acc)}.stat small{color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{height:84px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--text);font:600 15px system-ui;cursor:pointer;transition:.15s}
+.tile.hover{border-color:var(--acc);transform:scale(1.04)}
+.tile.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
+.scroller{height:150px;overflow-y:auto;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;color:var(--mute)}
+.scroller p{margin:0 0 10px}
+.status{display:flex;align-items:center;gap:8px;margin:12px 0;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}.dot.live{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
+#cursor{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid var(--acc2);background:color-mix(in srgb,var(--acc2) 30%,transparent);pointer-events:none;z-index:999;display:none;transition:transform .08s,background .1s}
+#cursor.click{transform:scale(.6);background:var(--acc)}
+.steps{counter-reset:s}.steps .card{position:relative;padding-top:44px}
+.steps .card::before{counter-increment:s;content:counter(s);position:absolute;top:14px;left:20px;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tags span{padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:14px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}th{color:var(--mute);font-size:13px;text-transform:uppercase}
+.scrollx{overflow-x:auto}
+footer{border-top:1px solid var(--line);padding:30px 0;text-align:center;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<nav><div class="wrap"><a class="logo" href="#top">Gesture<span>Mouse</span></a>
+<ul><li><a href="#demo">Live Demo</a></li><li><a href="#gestures">Gestures</a></li><li><a href="#how">How it works</a></li><li><a href="#tech">Tech</a></li></ul>
+<a class="btn" href="#demo">Try it</a></div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+<span class="pill">Mini Project · Computer Vision · Human–Computer Interaction</span>
+<h1>Control your cursor with <em>your hand</em></h1>
+<p>A touch-free virtual mouse powered by real-time hand tracking. Move your finger to point, pinch to click, raise two fingers to scroll. Just a webcam, no extra hardware.</p>
+<a class="btn" href="#demo">Launch Live Demo</a> <a class="btn ghost" href="#how">How it works</a>
+</div></header>
+
+<section><div class="wrap"><div class="grid g4">
+<div class="card"><div class="ico">🖐️</div><h3>21 Landmarks</h3><p>Tracks 21 key points on your hand in every frame.</p></div>
+<div class="card"><div class="ico">⚡</div><h3>Real-time</h3><p>Runs in the browser at interactive frame rates.</p></div>
+<div class="card"><div class="ico">🔒</div><h3>Private</h3><p>Video is processed locally. Nothing is uploaded.</p></div>
+<div class="card"><div class="ico">🎯</div><h3>Smooth</h3><p>Exponential smoothing removes hand jitter.</p></div>
+</div></div></section>
+
+<section id="demo"><div class="wrap">
+<h2>Live Demo</h2><p class="sub">Allow camera access, then use your hand to hover and click the tiles. Keep your hand about 40–60 cm from the camera in good light.</p>
+<div class="demo">
+<div>
+<div class="cam"><video id="vid" playsinline muted></video><canvas id="ov"></canvas><div class="msg" id="msg">Camera is off. Press “Start Tracking”.</div></div>
+<div class="status"><span class="dot" id="dot"></span><span id="state">Idle</span></div>
+<button class="btn" id="go">Start Tracking</button> <button class="btn ghost" id="stop" disabled>Stop</button>
+<div class="stats"><div class="stat"><b id="sG">–</b><small>Gesture</small></div><div class="stat"><b id="sF">0</b><small>FPS</small></div><div class="stat"><b id="sC">0</b><small>Clicks</small></div></div>
+</div>
+<div>
+<div class="tiles" id="tiles"></div>
+<div class="scroller" id="scr"></div>
+<p class="sub" style="margin:10px 0 0;font-size:14px">Tip: use two fingers (index + middle) and move up/down over the text box to scroll it.</p>
+</div></div></div></section>
+
+<section id="gestures"><div class="wrap">
+<h2>Gesture Guide</h2><p class="sub">Four simple gestures replace the physical mouse.</p>
+<div class="scrollx"><table>
+<tr><th>Gesture</th><th>Hand pose</th><th>Mouse action</th></tr>
+<tr><td>☝️ Point</td><td>Only index finger raised</td><td>Move cursor</td></tr>
+<tr><td>🤏 Pinch</td><td>Thumb tip touches index tip</td><td>Left click</td></tr>
+<tr><td>✌️ Two fingers</td><td>Index and middle raised</td><td>Scroll (move up / down)</td></tr>
+<tr><td>✊ Fist</td><td>All fingers closed</td><td>Pause (cursor frozen)</td></tr>
+</table></div></div></section>
+
+<section id="how"><div class="wrap">
+<h2>How It Works</h2><p class="sub">The pipeline from camera frame to cursor action.</p>
+<div class="grid g3 steps">
+<div class="card"><h3>Capture</h3><p>The webcam stream is read frame by frame through the browser’s getUserMedia API.</p></div>
+<div class="card"><h3>Detect</h3><p>MediaPipe Hands finds the palm and returns 21 normalized 3D landmarks.</p></div>
+<div class="card"><h3>Classify</h3><p>Fingertip vs. knuckle positions show which fingers are up. Thumb–index distance detects a pinch.</p></div>
+<div class="card"><h3>Map</h3><p>The index fingertip inside an active zone is mapped to screen coordinates and mirrored.</p></div>
+<div class="card"><h3>Smooth</h3><p>An exponential moving average, x = x + α(new − x), stabilises the pointer.</p></div>
+<div class="card"><h3>Act</h3><p>The cursor moves and clicks or scroll events are dispatched to the element underneath.</p></div>
+</div></div></section>
+
+<section id="tech"><div class="wrap">
+<h2>Technology Stack</h2><p class="sub">Tools used to build this project.</p>
+<div class="tags"><span>MediaPipe Hands</span><span>JavaScript (ES6)</span><span>HTML5 Canvas</span><span>WebRTC getUserMedia</span><span>CSS3</span><span>Python · OpenCV · PyAutoGUI (desktop version)</span></div>
+<div class="card" style="margin-top:20px"><h3>Applications &amp; limitations</h3>
+<p><b>Uses:</b> touch-free control in kitchens, hospitals and presentations; accessibility for users who cannot use a mouse; kiosks and smart displays. <b>Limits:</b> needs good lighting, a plain background and a visible hand. Browsers cannot move the real OS mouse, so the web demo controls the on-page cursor. A desktop Python version is used for system-wide control.</p></div>
+</div></section>
+
+<footer><div class="wrap">GestureMouse · Mini Project · Built with MediaPipe &amp; JavaScript</div></footer>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const vid=$('vid'),ov=$('ov'),ctx=ov.getContext('2d'),cur=$('cursor');
+const tiles=$('tiles'),scr=$('scr');
+for(let i=1;i<=6;i++){const b=document.createElement('button');b.className='tile';b.textContent='Tile '+i;b.onclick=()=>b.classList.toggle('on');tiles.appendChild(b)}
+for(let i=1;i<=12;i++){const p=document.createElement('p');p.textContent='Line '+i+': Gesture control lets you interact with a computer without touching it. Scroll this panel using two raised fingers.';scr.appendChild(p)}
+
+let hands=null,stream=null,running=false,busy=false,sx=innerWidth/2,sy=innerHeight/2,pinched=false,lastClick=0,clicks=0,frames=0,lastT=performance.now(),prevY=null,hoverEl=null;
+const ALPHA=0.35,M=0.15;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const up=(l,t,p)=>l[t].y<l[p].y-0.02;
+
+function setState(t,live){$('state').textContent=t;$('dot').className='dot'+(live?' live':'')}
+function msg(t){const m=$('msg');m.textContent=t||'';m.style.display=t?'flex':'none'}
+
+function classify(l){
+ const palm=dist(l[0],l[9]);
+ const pinch=dist(l[4],l[8])/palm<0.28;
+ const i=up(l,8,6),m=up(l,12,10),r=up(l,16,14),p=up(l,20,18);
+ if(pinch)return 'Pinch';
+ if(i&&m&&!r&&!p)return 'Scroll';
+ if(i&&!m&&!r&&!p)return 'Point';
+ if(!i&&!m&&!r&&!p)return 'Fist';
+ return 'Open';
+}
+
+function onResults(res){
+ frames++;const now=performance.now();
+ if(now-lastT>=1000){$('sF').textContent=frames;frames=0;lastT=now}
+ ov.width=vid.videoWidth||640;ov.height=vid.videoHeight||480;
+ ctx.clearRect(0,0,ov.width,ov.height);
+ if(!res.multiHandLandmarks||!res.multiHandLandmarks.length){$('sG').textContent='–';setState('No hand detected',true);cur.style.display='none';prevY=null;return}
+ const l=res.multiHandLandmarks[0];
+ draw(l);
+ const g=classify(l);$('sG').textContent=g;setState('Tracking · '+g,true);
+ cur.style.display='block';
+ const tip=l[8];
+ if(g!=='Fist'){
+  const nx=Math.min(1,Math.max(0,((1-tip.x)-M)/(1-2*M)));
+  const ny=Math.min(1,Math.max(0,(tip.y-M)/(1-2*M)));
+  sx+=(nx*innerWidth-sx)*ALPHA;sy+=(ny*innerHeight-sy)*ALPHA;
+ }
+ cur.style.left=sx+'px';cur.style.top=sy+'px';
+ const el=document.elementFromPoint(sx,sy);
+ const t=el&&el.closest('.tile');
+ if(hoverEl&&hoverEl!==t)hoverEl.classList.remove('hover');
+ if(t)t.classList.add('hover');hoverEl=t;
+ if(g==='Pinch'){
+  cur.classList.add('click');
+  if(!pinched&&now-lastClick>500){lastClick=now;clicks++;$('sC').textContent=clicks;const c=el&&el.closest('button,a,.tile');if(c)c.click()}
+  pinched=true;
+ }else{pinched=false;cur.classList.remove('click')}
+ if(g==='Scroll'){
+  const y=(l[8].y+l[12].y)/2;
+  if(prevY!==null){const d=(y-prevY)*1600;const s=el&&el.closest('.scroller');if(s)s.scrollTop+=d;else window.scrollBy(0,d)}
+  prevY=y;
+ }else prevY=null;
+}
+
+const CONN=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function draw(l){
+ ctx.lineWidth=3;ctx.strokeStyle='#2dd4bf';ctx.beginPath();
+ CONN.forEach(([a,b])=>{ctx.moveTo(l[a].x*ov.width,l[a].y*ov.height);ctx.lineTo(l[b].x*ov.width,l[b].y*ov.height)});ctx.stroke();
+ l.forEach((p,i)=>{ctx.fillStyle=i===8?'#facc15':'#8b8bff';ctx.beginPath();ctx.arc(p.x*ov.width,p.y*ov.height,i===8?7:4,0,7);ctx.fill()});
+}
+
+async function loop(){
+ if(!running)return;
+ if(!busy&&vid.readyState>=2){busy=true;try{await hands.send({image:vid})}catch(e){}busy=false}
+ requestAnimationFrame(loop);
+}
+
+$('go').onclick=async()=>{
+ if(typeof Hands==='undefined'){msg('Hand-tracking library could not load. Check your internet connection and reload.');return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('Camera is not supported in this browser or context.');return}
+ $('go').disabled=true;msg('Starting camera and loading hand model…');setState('Loading…',false);
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});
+  vid.srcObject=stream;await vid.play();
+  if(!hands){
+   hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+   hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:0.7,minTrackingConfidence:0.6});
+   hands.onResults(onResults);
+   await hands.initialize();
+  }
+  msg('');running=true;$('stop').disabled=false;setState('Tracking',true);loop();
+ }catch(e){
+  const denied=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
+  msg(denied?'Camera permission was blocked. Allow camera access for this page and try again. If it still fails, download the HTML file and open it, or host it on any HTTPS site.':'Could not start tracking: '+(e&&e.message?e.message:'unknown error')+'. The hand model may be blocked by the host; open the page from your own HTTPS site or localhost.');
+  setState('Error',false);$('go').disabled=false;
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+ }
+};
+$('stop').onclick=()=>{
+ running=false;if(stream)stream.getTracks().forEach(t=>t.stop());
+ vid.srcObject=null;ctx.clearRect(0,0,ov.width,ov.height);cur.style.display='none';
+ $('go').disabled=false;$('stop').disabled=true;setState('Idle',false);msg('Camera is off. Press “Start Tracking”.');$('sG').textContent='–';
+};
+})();
+</script>
+</body>
+</html>
